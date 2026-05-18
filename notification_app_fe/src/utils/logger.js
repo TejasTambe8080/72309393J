@@ -18,7 +18,7 @@ const currentLogLevel = LOG_LEVELS[import.meta.env.VITE_LOG_LEVEL || 'info'];
 function formatMessage(level, message, data = null) {
   const timestamp = new Date().toISOString();
   const prefix = `[${timestamp}] [${level.toUpperCase()}]`;
-  return data ? `${prefix} ${message}`, data : `${prefix} ${message}`;
+  return data ? `${prefix} ${message} - ${JSON.stringify(data)}` : `${prefix} ${message}`;
 }
 
 /**

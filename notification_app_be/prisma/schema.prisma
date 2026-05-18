@@ -6,8 +6,8 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider = "sqlite"
+  url      = "file:./dev.db"
 }
 
 // Student model - represents system users
@@ -26,28 +26,21 @@ model Student {
   @@index([email])
 }
 
-// Notification types enumeration
-enum NotificationType {
-  EVENT
-  RESULT
-  PLACEMENT
-}
-
 // Notification model - core entity
 model Notification {
   id        Int       @id @default(autoincrement())
   studentId Int
-  type      NotificationType
+  type      String
   title     String
-  message   String    @db.Text
+  message   String
   isRead    Boolean   @default(false)
   priority  Int       @default(0) // 0=low, 1=medium, 2=high
-  metadata  Json?     // Store additional data
+  metadata  String?     // Store additional data
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
   
   // Relations
-  student   Student   @relation(fields: [studentId], onDelete: Cascade)
+  student   Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
   
   // Indexes for optimal query performance
   @@unique([studentId, id], name: "student_notification_unique")
@@ -67,7 +60,7 @@ model QueueJob {
   jobId     String    @unique
   type      String    // email, push, sms
   status    String    // pending, processing, completed, failed
-  payload   Json
+  payload   String
   error     String?
   attempts  Int       @default(0)
   maxRetries Int      @default(3)

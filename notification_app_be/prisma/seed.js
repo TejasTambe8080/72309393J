@@ -4,7 +4,7 @@
  */
 
 const { PrismaClient } = require('@prisma/client');
-const logger = require('./src/utils/logger');
+const logger = require('../src/utils/logger');
 
 const prisma = new PrismaClient();
 
@@ -17,33 +17,37 @@ async function seedDatabase() {
     await prisma.student.deleteMany({});
 
     // Create students
-    const students = await prisma.student.createMany({
-      data: [
-        {
-          rollNo: 'CS2021001',
-          email: 'student1@example.com',
-          name: 'Raj Kumar',
-        },
-        {
-          rollNo: 'CS2021002',
-          email: 'student2@example.com',
-          name: 'Priya Singh',
-        },
-        {
-          rollNo: 'CS2021003',
-          email: 'student3@example.com',
-          name: 'Amit Patel',
-        },
-      ],
+    const student1 = await prisma.student.create({
+      data: {
+        rollNo: 'CS2021001',
+        email: 'student1@example.com',
+        name: 'Raj Kumar',
+      },
     });
 
-    logger.info(`Created ${students.count} students`);
+    const student2 = await prisma.student.create({
+      data: {
+        rollNo: 'CS2021002',
+        email: 'student2@example.com',
+        name: 'Priya Singh',
+      },
+    });
+
+    const student3 = await prisma.student.create({
+      data: {
+        rollNo: 'CS2021003',
+        email: 'student3@example.com',
+        name: 'Amit Patel',
+      },
+    });
+
+    logger.info('Created 3 students successfully.');
 
     // Create notifications
     const notifications = await prisma.notification.createMany({
       data: [
         {
-          studentId: 'CS2021001',
+          studentId: student1.id,
           type: 'PLACEMENT',
           title: 'Campus Drive - Google',
           message: 'You have been shortlisted for Google campus drive',
@@ -51,7 +55,7 @@ async function seedDatabase() {
           isRead: false,
         },
         {
-          studentId: 'CS2021001',
+          studentId: student1.id,
           type: 'RESULT',
           title: 'Semester Results Published',
           message: 'Your final semester results are now available',
@@ -59,7 +63,7 @@ async function seedDatabase() {
           isRead: true,
         },
         {
-          studentId: 'CS2021001',
+          studentId: student1.id,
           type: 'EVENT',
           title: 'Hackathon 2026',
           message: 'Annual coding hackathon starts on May 25th',
@@ -67,7 +71,7 @@ async function seedDatabase() {
           isRead: false,
         },
         {
-          studentId: 'CS2021002',
+          studentId: student2.id,
           type: 'PLACEMENT',
           title: 'Interview Schedule',
           message: 'Your interview with Microsoft is scheduled for May 20th',
@@ -75,7 +79,7 @@ async function seedDatabase() {
           isRead: false,
         },
         {
-          studentId: 'CS2021002',
+          studentId: student2.id,
           type: 'EVENT',
           title: 'Tech Workshop',
           message: 'Join us for AI/ML workshop this weekend',

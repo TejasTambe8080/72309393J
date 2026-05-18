@@ -1,407 +1,249 @@
-# 🚀 Production-Grade Notification System
+# 🔔 Notification System
 
-A comprehensive, scalable notification system built for 50,000+ students using **pure JavaScript** with modern tech stack, clean architecture, and production-ready code.
+A full stack notification system built using React.js, Node.js, Express.js, PostgreSQL, and Prisma ORM.
 
-## 📋 Table of Contents
+This project was developed as part of a full stack assessment. The main focus was to build a clean and scalable notification management system with features like filtering, pagination, queue-based processing, logging middleware integration, and optimized database queries.
 
-- [Quick Start](#quick-start)
-- [Project Structure](#project-structure)
-- [Technology Stack](#technology-stack)
-- [Features](#features)
-- [Architecture](#architecture)
-- [Phases](#phases)
-- [Documentation](#documentation)
-- [Getting Help](#getting-help)
+---
 
-## ⚡ Quick Start
+# 📌 Features
 
-### Prerequisites
-- Node.js v18+
-- PostgreSQL 12+
-- Redis 6+
-- npm or yarn
+- Notification dashboard
+- Read and unread notification tracking
+- Filter notifications by type
+- Pagination support
+- Mark notification as read
+- Unread notification count
+- Queue-based notification processing using BullMQ
+- Logging middleware integration
+- Responsive UI using Material UI
+- PostgreSQL database with Prisma ORM
+- Error handling and API validation
 
-### Setup (5 minutes)
+---
+
+# 🏗️ Project Architecture
+
+The project follows a simple modular architecture.
+
+Frontend:
+- React.js
+- Material UI
+- Axios
+
+Backend:
+- Node.js
+- Express.js
+- Prisma ORM
+
+Database:
+- PostgreSQL
+
+Queue Processing:
+- BullMQ + Redis
+
+Logging:
+- Reusable centralized logging middleware
+
+---
+
+# 🚀 Setup Instructions
+
+## 1. Clone Repository
 
 ```bash
-# Backend
+git clone <your-repository-url>
+cd notification-system
+
+
 cd notification_app_be
 npm install
-npm run prisma:migrate
+
+
+DATABASE_URL=your_postgresql_database_url
+JWT_SECRET=your_secret_key
+REDIS_URL=your_redis_url
+PORT=3000
+
+Run Prisma migration:
+
+npx prisma migrate dev
+
+Start backend server:
+
 npm run dev
 
-# Frontend (in another terminal)
+Backend runs on:
+
+http://localhost:3000
+Frontend Setup
 cd notification_app_fe
 npm install
 npm run dev
 
-# Queue Worker (in another terminal)
-cd notification_app_be
+Frontend runs on:
+
+http://localhost:5173
+🔌 API Endpoints
+
+Base URL:
+
+http://localhost:3000/api/notifications
+Method	Endpoint	Description
+GET	/	Get notifications
+GET	/unread-count	Get unread count
+GET	/:id	Get single notification
+PATCH	/:id/read	Mark notification as read
+PATCH	/read-all	Mark all notifications as read
+🗄️ Database Design
+
+The project uses PostgreSQL with Prisma ORM.
+
+Main Models:
+
+Student
+Notification
+
+Notification fields:
+
+title
+message
+type
+isRead
+createdAt
+studentId
+
+Notification types:
+
+Event
+Result
+Placement
+
+Composite indexes are used for:
+
+unread notification queries
+filtering
+pagination
+sorting by createdAt
+🔄 Queue Processing
+
+BullMQ and Redis are used for asynchronous notification processing.
+
+Features:
+
+retry failed jobs
+queue logging
+background processing
+scalable worker architecture
+
+This helps improve performance when handling large numbers of notifications.
+
+📊 Logging Middleware
+
+A reusable centralized logging middleware is implemented for:
+
+API request logging
+error logging
+queue worker logging
+frontend API error logging
+
+Features:
+
+token-based authentication
+retry failed logs
+centralized logger utility
+async-safe logging
+📱 Frontend Features
+Responsive Material UI dashboard
+Notification cards
+Unread badge
+Filter dropdown
+Pagination
+Loading states
+Empty states
+API error handling
+⚡ Database Optimization
+
+The database schema uses composite indexes to improve:
+
+pagination performance
+unread notification queries
+filtering by notification type
+sorting operations
+
+Prisma ORM is used to keep queries clean and maintainable.
+
+📁 Project Structure
+notification_system/
+
+├── logging_middleware/
+├── notification_app_be/
+├── notification_app_fe/
+├── notification_system_design.md
+└── README.md
+🧪 Testing
+
+Backend:
+
+npm run dev
+
+Frontend:
+
+npm run dev
+
+Queue Worker:
+
 npm run queue:worker
-```
 
-**Verify:**
-- Backend: http://localhost:3000
-- Frontend: http://localhost:5173
-- Database: Connected ✓
-- Redis: Connected ✓
+Prisma Studio:
 
-For detailed setup, see [SETUP.md](./SETUP.md)
+npx prisma studio
+📚 Technologies Used
 
-## 📁 Project Structure
+Frontend:
 
-```
-72309393J/
-├── notification_app_be/          # Backend (Express + Node.js)
-│   ├── src/
-│   │   ├── config/               # Database, Redis, JWT config
-│   │   ├── controllers/          # API request handlers
-│   │   ├── services/             # Business logic
-│   │   ├── repositories/         # Data access layer
-│   │   ├── middleware/           # Express middleware
-│   │   ├── routes/               # API routes
-│   │   ├── validators/           # Zod validation schemas
-│   │   ├── queue/                # BullMQ workers
-│   │   ├── utils/                # Helper functions
-│   │   ├── types/                # Type definitions (JSDoc)
-│   │   ├── app.js               # Express setup
-│   │   └── server.js            # Entry point
-│   ├── prisma/
-│   │   ├── schema.prisma         # Database schema
-│   │   └── migrations/           # Database migrations
-│   ├── package.json
-│   ├── .env                      # Environment variables
-│   └── README.md                 # Backend documentation
-│
-├── notification_app_fe/          # Frontend (React + JSX)
-│   ├── src/
-│   │   ├── api/                  # API client and hooks
-│   │   ├── components/           # UI components (.jsx files)
-│   │   ├── pages/                # Page components (.jsx files)
-│   │   ├── hooks/                # Custom hooks
-│   │   ├── utils/                # Helper functions
-│   │   ├── types/                # Type definitions (JSDoc)
-│   │   ├── App.jsx              # Main component
-│   │   └── main.jsx             # Entry point
-│   ├── public/                   # Static assets
-│   ├── package.json
-│   ├── vite.config.js
-│   ├── index.html
-│   ├── .env                      # Environment variables
-│   └── README.md                 # Frontend documentation
-│
-├── logging_middleware/           # Reusable logging package
-├── notification_system_design.md # System architecture
-├── SETUP.md                      # Setup instructions
-├── BEST_PRACTICES.md             # Code guidelines
-├── JAVASCRIPT_MIGRATION.md       # JavaScript guide
-├── QUICK_REFERENCE.md            # Quick commands
-├── .gitignore                    # Git ignore rules
-└── README.md                     # This file
-```
+React.js
+Material UI
+Axios
+Vite
 
-## 🛠 Technology Stack
+Backend:
 
-### Backend
-| Tech | Purpose |
-|------|---------|
-| **Node.js** | Runtime |
-| **Express.js** | Web framework |
-| **JavaScript** | Language (CommonJS) |
-| **PostgreSQL** | Primary database |
-| **Prisma ORM** | Database access |
-| **Redis** | Caching & queues |
-| **BullMQ** | Job queue |
-| **JWT** | Authentication |
-| **Zod** | Input validation |
-| **Pino** | Structured logging |
+Node.js
+Express.js
+Prisma ORM
 
-### Frontend
-| Tech | Purpose |
-|------|---------|
-| **React** | UI framework |
-| **Vite** | Build tool |
-| **JavaScript** | Language (with JSX) |
-| **Material UI** | Component library |
-| **React Query** | Data fetching |
-| **Axios** | HTTP client |
-| **React Router** | Navigation |
+Database:
 
-## ✨ Features
+PostgreSQL
 
-### Core Features
-✅ **Authentication**
-- JWT-based authentication
-- Secure password hashing (bcrypt)
-- Token refresh mechanism
+Queue:
 
-✅ **Notifications**
-- Multiple notification types (Placement, Result, Event)
-- Read/unread tracking
-- Priority-based sorting
-- Pagination support
-- Real-time filtering
+BullMQ
+Redis
 
-✅ **Performance**
-- Redis caching layer
-- Database index optimization
-- Cursor-based pagination
-- Connection pooling
-- Query optimization
+Authentication:
 
-✅ **Queue System**
-- Email delivery via BullMQ
-- Retry mechanism with exponential backoff
-- Dead letter queue for failures
-- Batch processing support
-- Rate limiting
+JWT
 
-✅ **Logging**
-- Structured logging with Pino
-- Request/response tracking
-- Error tracking with stack traces
-- Performance metrics
+Logging:
 
-✅ **Frontend**
-- Responsive Material UI design
-- Real-time notifications
-- Advanced filtering
-- Infinite scroll / pagination
-- Loading states and skeletons
-- Error handling
+Pino Logger
+✅ Project Status
+Frontend completed
+Backend completed
+PostgreSQL integrated
+Prisma integrated
+Queue worker implemented
+Logging middleware integrated
+Pagination and filtering implemented
+Responsive UI completed
+📌 Future Improvements
+Real-time notifications using WebSockets
+Email notification support
+Admin dashboard
+Notification scheduling
+Advanced analytics
+👨‍💻 Author
 
-## 🏗 Architecture
-
-### Layered Architecture
-
-```
-┌─────────────────────────────────────────┐
-│         Frontend (React + JSX)          │
-├─────────────────────────────────────────┤
-│    HTTP/REST API (Express + Node)       │
-├─────────────────────────────────────────┤
-│  Controllers → Services → Repositories  │
-├─────────────────────────────────────────┤
-│    Business Logic Layer (Services)      │
-├─────────────────────────────────────────┤
-│  Data Access Layer (Prisma + Repos)    │
-├─────────────────────────────────────────┤
-│   Database Layer (PostgreSQL)           │
-├─────────────────────────────────────────┤
-│  Cache Layer (Redis)                    │
-├─────────────────────────────────────────┤
-│  Queue Layer (BullMQ)                   │
-└─────────────────────────────────────────┘
-```
-
-### Code Style
-
-**Backend**: CommonJS (Node.js native)
-```javascript
-const express = require('express');
-const logger = require('./utils/logger');
-module.exports = { app, prisma };
-```
-
-**Frontend**: ES Modules with JSX
-```javascript
-import React from 'react';
-import { useQuery } from '@tanstack/react-query';
-export function MyComponent() { }
-```
-
-## 📈 Phases
-
-### Phase 1: Project Setup ✅
-- [x] Folder structure
-- [x] JavaScript configuration
-- [x] Environment files
-- [x] Prisma schema initialization
-- [x] CommonJS backend setup
-- [x] React JSX frontend setup
-
-**Status**: Complete
-
-### Phase 2: Logging Middleware
-- [ ] Reusable logger package
-- [ ] Token caching
-- [ ] Retry handling
-- [ ] Centralized configuration
-
-**Next**: Implement comprehensive logging middleware
-
-### Phase 3: Notification APIs (Stage 1)
-- [ ] GET /api/notifications
-- [ ] POST /api/notifications/:id/read
-- [ ] GET /api/notifications/unread-count
-- [ ] Filter by type and status
-- [ ] Pagination support
-
-### Phase 4-8: Additional Phases
-[See README for full phases]
-
-## 📚 Documentation
-
-### Essential Guides
-- **[SETUP.md](./SETUP.md)** - Step-by-step setup instructions
-- **[JAVASCRIPT_MIGRATION.md](./JAVASCRIPT_MIGRATION.md)** - Pure JavaScript guide
-- **[BEST_PRACTICES.md](./BEST_PRACTICES.md)** - Code standards and guidelines
-- **[notification_system_design.md](./notification_system_design.md)** - Architecture and design
-- **[QUICK_REFERENCE.md](./QUICK_REFERENCE.md)** - Quick commands
-
-### Component Documentation
-- **[notification_app_be/README.md](./notification_app_be/README.md)** - Backend guide
-- **[notification_app_fe/README.md](./notification_app_fe/README.md)** - Frontend guide
-
-## 🔧 Development Workflow
-
-### Backend (CommonJS)
-
-```javascript
-// ✅ CORRECT
-const express = require('express');
-const { prisma } = require('./app');
-
-module.exports = { app, prisma };
-
-// ❌ WRONG
-import express from 'express';
-import { prisma } from './app';
-export { app, prisma };
-```
-
-### Frontend (JSX)
-
-```javascript
-// ✅ CORRECT
-import React from 'react';
-import { useQuery } from '@tanstack/react-query';
-
-export function Component() {
-  return <div>JSX Content</div>;
-}
-
-// ❌ WRONG
-import React from 'react';
-type Props = {};
-const Component: React.FC<Props> = () => {
-  return <></>;
-};
-```
-
-## 🔐 Security
-
-✅ **Authentication**
-- JWT token validation
-- Secure password hashing (bcrypt)
-
-✅ **Input Validation**
-- Zod schema validation
-- No type checking needed (JS is dynamic)
-
-✅ **Database**
-- SQL injection prevention (Prisma ORM)
-- Connection pooling
-
-✅ **API Security**
-- Rate limiting
-- CORS configuration
-- Environment-based secrets
-
-## 🚀 Performance
-
-### Targets
-- **API Response**: < 100ms
-- **Database Query**: < 50ms
-- **Cache Hit**: < 5ms
-- **Queue Processing**: < 5 seconds
-
-### Optimizations
-- Redis caching
-- Database indexes
-- Cursor pagination
-- Query optimization
-- Connection pooling
-
-## 📱 Browser Support
-
-- Chrome/Edge 90+
-- Firefox 88+
-- Safari 14+
-- Mobile browsers
-
-## 🐛 Troubleshooting
-
-### Backend Issues
-```bash
-# Check database connection
-psql -U postgres -d notification_db
-
-# Check for syntax errors (JavaScript)
-node src/server.js
-```
-
-### Frontend Issues
-```bash
-# Check React/JSX compilation
-npm run build
-
-# JSX must be in .jsx files
-```
-
-### Port Already in Use
-```bash
-Get-Process -Id (Get-NetTCPConnection -LocalPort 3000).OwningProcess | Stop-Process
-```
-
-See [SETUP.md](./SETUP.md) for more troubleshooting.
-
-## 👨‍💼 For Evaluators
-
-### What Makes This Project Stand Out
-
-1. **Pure JavaScript** 🎯
-   - No TypeScript complexity
-   - Direct Node.js execution
-   - CommonJS for backend
-   - JSX for frontend
-
-2. **Clean Architecture** 🏗
-   - Separation of concerns
-   - Modular code structure
-   - Reusable components
-
-3. **Performance** ⚡
-   - Database query optimization
-   - Redis caching layer
-   - Cursor-based pagination
-
-4. **Production-Ready** ✅
-   - Comprehensive logging
-   - Error handling
-   - Input validation
-   - Security measures
-
-5. **Documentation** 📚
-   - Multiple README files
-   - Architecture guides
-   - JavaScript migration guide
-   - Quick reference
-
-## 📄 License
-
-Created for educational purposes.
-
-## 🎉 Ready to Start?
-
-1. Run `SETUP.md` for setup
-2. Read `JAVASCRIPT_MIGRATION.md` for code style
-3. Check `BEST_PRACTICES.md` for guidelines
-4. Start building with Phase 2!
-
----
-
-**Happy coding! 🚀**
-
-Pure JavaScript. Clean Architecture. Production Ready.
-
+Tejas Tambe

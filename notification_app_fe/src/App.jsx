@@ -1,1 +1,97 @@
-import React from 'react';\nimport { CssBaseline, ThemeProvider, createTheme, Container } from '@mui/material';\nimport DashboardPage from './pages/DashboardPage';\n\n// Create Material-UI theme\nconst theme = createTheme({\n  palette: {\n    primary: {\n      main: '#2196F3',\n    },\n    secondary: {\n      main: '#FF9800',\n    },\n    background: {\n      default: '#F5F5F5',\n    },\n  },\n  typography: {\n    fontFamily: '\"Roboto\", \"Helvetica\", \"Arial\", sans-serif',\n    h4: {\n      fontWeight: 700,\n    },\n    h6: {\n      fontWeight: 600,\n    },\n  },\n});\n\n/**\n * Main App Component\n * Renders the notification dashboard application\n */\nfunction App() {\n  return (\n    <ThemeProvider theme={theme}>\n      <CssBaseline />\n      <div style={{ minHeight: '100vh', backgroundColor: '#f5f5f5' }}>\n        <DashboardPage />\n      </div>\n    </ThemeProvider>\n  );\n}\n\nexport default App;
+import React, { useState } from 'react';
+import { CssBaseline, ThemeProvider, createTheme } from '@mui/material';
+import DashboardPage from './pages/DashboardPage';
+import LoginScreen from './components/LoginScreen';
+
+// Create Material-UI theme with Outfit font
+const theme = createTheme({
+  palette: {
+    primary: {
+      main: '#6366f1', // Beautiful Indigo
+    },
+    secondary: {
+      main: '#ec4899', // Pink
+    },
+    background: {
+      default: '#f8fafc',
+    },
+    text: {
+      primary: '#0f172a',
+      secondary: '#64748b',
+    },
+  },
+  typography: {
+    fontFamily: '"Outfit", "Roboto", "Helvetica", "Arial", sans-serif',
+    h4: {
+      fontWeight: 800,
+    },
+    h5: {
+      fontWeight: 700,
+    },
+    h6: {
+      fontWeight: 600,
+    },
+    button: {
+      fontWeight: 600,
+      textTransform: 'none',
+    },
+  },
+  components: {
+    MuiButton: {
+      styleOverrides: {
+        root: {
+          borderRadius: '12px',
+        },
+      },
+    },
+    MuiPaper: {
+      styleOverrides: {
+        root: {
+          borderRadius: '16px',
+        },
+      },
+    },
+    MuiCard: {
+      styleOverrides: {
+        root: {
+          borderRadius: '16px',
+        },
+      },
+    },
+  },
+});
+
+/**
+ * Main App Component
+ * Renders the notification dashboard or login screen
+ */
+function App() {
+  const [isLoggedIn, setIsLoggedIn] = useState(!!localStorage.getItem('authToken'));
+
+  const handleLoginSuccess = () => {
+    setIsLoggedIn(true);
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('authToken');
+    localStorage.removeItem('studentName');
+    localStorage.removeItem('studentRoll');
+    localStorage.removeItem('studentEmail');
+    setIsLoggedIn(false);
+  };
+
+  return (
+    <ThemeProvider theme={theme}>
+      <CssBaseline />
+      <div style={{ minHeight: '100vh', backgroundColor: isLoggedIn ? '#f8fafc' : '#0f172a' }}>
+        {isLoggedIn ? (
+          <DashboardPage onLogout={handleLogout} />
+        ) : (
+          <LoginScreen onLoginSuccess={handleLoginSuccess} />
+        )}
+      </div>
+    </ThemeProvider>
+  );
+}
+
+export default App;

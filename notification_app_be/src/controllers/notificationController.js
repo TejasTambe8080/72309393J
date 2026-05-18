@@ -76,7 +76,7 @@ const getNotificationById = async (req, res) => {
 
     logger.debug({ id, studentId }, 'Fetching notification');
 
-    const notification = await notificationService.getNotificationById(id, studentId);
+    const notification = await notificationService.getNotificationById(parseInt(id), studentId);
 
     if (!notification) {
       return res.status(404).json({
@@ -108,7 +108,7 @@ const markAsRead = async (req, res) => {
 
     logger.debug({ id, studentId }, 'Marking notification as read');
 
-    const notification = await notificationService.markAsRead(id, studentId);
+    const notification = await notificationService.markAsRead(parseInt(id), studentId);
 
     if (!notification) {
       return res.status(404).json({

@@ -18,7 +18,7 @@ import MarkEmailReadIcon from '@mui/icons-material/MarkEmailRead';
  * Dashboard Page
  * Main page displaying notifications and unread count
  */
-function DashboardPage() {
+function DashboardPage({ onLogout }) {
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -137,25 +137,91 @@ function DashboardPage() {
     }
   };
 
+  const studentName = localStorage.getItem('studentName') || 'Student';
+  const studentRoll = localStorage.getItem('studentRoll') || 'CS2021001';
+  const studentEmail = localStorage.getItem('studentEmail') || 'student@example.com';
+
   return (
     <Container maxWidth="lg" sx={{ py: 4 }}>
-      {/* Header */}
-      <Box mb={4}>
-        <Typography variant="h4" sx={{ fontWeight: 700, mb: 2 }}>
+      {/* Premium Header Profile Panel */}
+      <Paper
+        elevation={0}
+        sx={{
+          p: 3,
+          mb: 4,
+          background: 'linear-gradient(135deg, #4f46e5 0%, #312e81 100%)',
+          color: '#ffffff',
+          boxShadow: '0 10px 30px -5px rgba(79, 70, 229, 0.3)',
+          borderRadius: 5,
+        }}
+      >
+        <Stack
+          direction={{ xs: 'column', md: 'row' }}
+          justifyContent="space-between"
+          alignItems={{ xs: 'flex-start', md: 'center' }}
+          spacing={3}
+        >
+          <Box display="flex" alignItems="center" gap={2}>
+            <Avatar
+              sx={{
+                width: 64,
+                height: 64,
+                bgcolor: 'rgba(255, 255, 255, 0.2)',
+                boxShadow: '0 0 10px rgba(255,255,255,0.1)',
+              }}
+            >
+              <Typography variant="h5" sx={{ fontWeight: 800, color: '#ffffff' }}>
+                {studentName[0]}
+              </Typography>
+            </Avatar>
+            <Box>
+              <Typography variant="h5" sx={{ fontWeight: 800, letterSpacing: '-0.02em', mb: 0.5 }}>
+                Welcome, {studentName}!
+              </Typography>
+              <Typography variant="body2" sx={{ opacity: 0.8, fontWeight: 400 }}>
+                Roll No: <strong>{studentRoll}</strong> • {studentEmail}
+              </Typography>
+            </Box>
+          </Box>
+          <Button
+            variant="outlined"
+            onClick={onLogout}
+            sx={{
+              color: '#ffffff',
+              borderColor: 'rgba(255, 255, 255, 0.4)',
+              px: 3,
+              py: 1,
+              borderRadius: 3,
+              fontWeight: 700,
+              backdropFilter: 'blur(10px)',
+              '&:hover': {
+                borderColor: '#ffffff',
+                backgroundColor: 'rgba(255, 255, 255, 0.1)',
+              },
+            }}
+          >
+            Switch Profile
+          </Button>
+        </Stack>
+      </Paper>
+
+      {/* Main Panel Header */}
+      <Box mb={4} display="flex" flexDirection={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ xs: 'flex-start', sm: 'center' }} gap={2}>
+        <Typography variant="h4" sx={{ fontWeight: 800, letterSpacing: '-0.03em', color: '#0f172a' }}>
           Notifications Dashboard
         </Typography>
 
-        {/* Unread Count */}
-        <Stack direction="row" spacing={2} alignItems="center" mb={3}>
-          <Paper sx={{ p: 2, bgcolor: '#E3F2FD' }}>
-            <Box display="flex" alignItems="center" gap={2}>
-              <Typography variant="h6" sx={{ fontWeight: 600 }}>
+        {/* Unread Count & Mark All Read */}
+        <Stack direction="row" spacing={2} alignItems="center">
+          <Paper elevation={0} sx={{ px: 2.5, py: 1.5, bgcolor: '#e0e7ff', border: '1px solid #c7d2fe' }}>
+            <Box display="flex" alignItems="center" gap={1.5}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 700, color: '#3730a3' }}>
                 Unread:
               </Typography>
               <Chip
                 label={unreadCount}
                 color="primary"
-                sx={{ fontSize: '1.1rem', fontWeight: 700, minWidth: 50 }}
+                sx={{ fontSize: '1rem', fontWeight: 800, minWidth: 40, bgcolor: '#4f46e5' }}
               />
             </Box>
           </Paper>
@@ -165,6 +231,15 @@ function DashboardPage() {
               variant="contained"
               startIcon={<MarkEmailReadIcon />}
               onClick={handleMarkAllAsRead}
+              sx={{
+                bgcolor: '#4f46e5',
+                px: 2.5,
+                py: 1.5,
+                boxShadow: '0 4px 14px 0 rgba(79, 70, 229, 0.2)',
+                '&:hover': {
+                  bgcolor: '#4338ca',
+                },
+              }}
             >
               Mark All as Read
             </Button>
