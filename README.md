@@ -1,18 +1,12 @@
 # 🔔 Campus Notification System
 
-A highly scalable and modular full-stack notification management system designed for campus portals. This application utilizes **React.js (JSX) + Material UI** on the frontend, and a decoupled **Node.js + Express.js** backend backed by **Prisma ORM** with **SQLite** for instant local setup (and production support for **PostgreSQL**).
-
-This project demonstrates software engineering best practices including:
-* Robust Repository-Service-Controller architecture.
-* Real-world asynchronous task processing using **BullMQ + Redis**.
-* High-performance querying with compound database indexes and cursor-based pagination.
-* Custom-built reusable logging middleware capturing request lifecycles and queue tasks.
+A full-stack notification management system designed for campus portals. This application is built using **React.js (JSX) + Material UI** on the frontend, and a modular **Node.js + Express.js** backend backed by **Prisma ORM** with **SQLite** for a simple local setup (with PostgreSQL compatibility for production).
 
 ---
 
-## 🏗️ Architecture & E2E Workflow
+## 🏗️ Architecture & Flow
 
-The system is engineered using a clean separation of concerns:
+The system is designed with a clean separation of concerns:
 
 ```
   USER BROWSER
@@ -31,20 +25,20 @@ The system is engineered using a clean separation of concerns:
                 └───────────────┘                     └───────────────┘
 ```
 
-1. **User Portal**: When loaded, users are greeted by a custom Glassmorphism Profile Selector. Logging in as any of the seeded students calls `/api/auth/login`, generates a signed JWT token, and unlocks the notifications dashboard.
+1. **Student Selection**: When opened, the user can select a seeded student profile. This fetches a JWT token and opens the dashboard for that specific student.
 2. **API Layer**: Requests are authenticated via JWT and logged globally by our logging middleware.
-3. **Data Fetching**: The database controller parses pagination (`page`, `limit`) and filters (`type`, `isRead`) which are passed through the Service layer down to the Repository layer.
-4. **Queue Worker**: BullMQ processes async background jobs, handling automated retries and a Dead Letter Queue (DLQ) for failed delivery tasks.
+3. **Database Queries**: The backend controller handles pagination (`page`, `limit`) and filters (`type`, `isRead`) which are passed through the Service layer down to the Repository layer.
+4. **Queue Worker**: BullMQ processes async background jobs, handling automated retries and a Dead Letter Queue (DLQ) for failed tasks.
 
 ---
 
-## 🚀 Instant Local Setup
+## 🚀 Local Setup Instructions
 
-Setting up the project locally is zero-dependency out of the box because it uses a pre-seeded SQLite database.
+Setting up the project locally is simple because it uses a pre-seeded SQLite database.
 
-### 1. Prerequisite Checklist
+### 1. Prerequisites
 * **Node.js** v18+ installed on your system.
-* **Redis** (Optional: only required if you want to run the live background BullMQ queue worker).
+* **Redis** (Optional: only required if running the background BullMQ queue worker).
 
 ### 2. Backend Setup
 1. Open a terminal and navigate to the backend folder:
@@ -52,7 +46,7 @@ Setting up the project locally is zero-dependency out of the box because it uses
    cd notification_app_be
    npm install
    ```
-2. Create your `.env` file (SQLite is selected by default):
+2. Create your `.env` file (SQLite is used by default):
    ```env
    PORT=3000
    JWT_SECRET=campus_secret_key_2026
@@ -62,7 +56,7 @@ Setting up the project locally is zero-dependency out of the box because it uses
    ```bash
    npx prisma generate
    ```
-4. Run the database seed to inject students and custom notifications:
+4. Run the database seed to inject students and notifications:
    ```bash
    node prisma/seed.js
    ```
@@ -86,19 +80,17 @@ Setting up the project locally is zero-dependency out of the box because it uses
 
 ---
 
-## 🗄️ Database Schema & Optimizations
+## 🗄️ Database Schema & Composite Indexes
 
-We use **Prisma ORM** for query building. The SQLite/PostgreSQL schema consists of two primary models:
+The project uses Prisma ORM to connect to the database. The schema consists of two primary models:
 
 ### 1. `Student`
-Represents the target user of the notifications.
 * `id` (Int, Primary Key)
 * `rollNo` (String, Unique)
 * `email` (String, Unique)
 * `name` (String)
 
 ### 2. `Notification`
-Represents sent notifications.
 * `id` (Int, Primary Key)
 * `studentId` (Int, Foreign Key to Student)
 * `type` (String: `EVENT`, `RESULT`, `PLACEMENT`)
@@ -108,10 +100,10 @@ Represents sent notifications.
 * `priority` (Int: `0`=Low, `1`=Medium, `2`=High)
 * `createdAt` (DateTime)
 
-### ⚡ Query Optimizations
-To support instantaneous sorting and filtering on millions of records, we designed highly optimized indexes inside `schema.prisma`:
+### ⚡ Composite Indexes
+Composite indexes were added to improve query performance for unread notifications, filtering, and pagination:
 * `@@index([studentId, isRead, createdAt])` — Optimizes dashboard views looking for a student's unread notifications sorted newest first.
-* `@@index([studentId, type, createdAt])` — Accelerates filtering by event/placement type.
+* `@@index([studentId, type, createdAt])` — Improves performance when filtering notifications by category.
 
 ---
 
@@ -119,14 +111,14 @@ To support instantaneous sorting and filtering on millions of records, we design
 
 Background notifications are managed asynchronously using **BullMQ**.
 * **Worker Execution**: `npm run queue:worker`
-* **Handling Retries**: Configured with exponential backoff.
-* **Dead Letter Queue (DLQ)**: Jobs failing more than 3 times are directed to the DLQ, emitting active logs for system operators to review.
+* **Handling Retries**: Configured with exponential backoff on failures.
+* **Dead Letter Queue (DLQ)**: Jobs failing multiple times are directed to the DLQ.
 
 ---
 
 ## 📊 Centralized Logging Middleware
 
-All API transactions and server states are funneled through a high-performance logger.
-* Logs HTTP method, URL path, response status, and duration in milliseconds.
-* Hooks into the global Express exception filter to intercept, format, and log server errors before responding to the client.
-* Intercepts BullMQ processing and records connection issues or job execution failures directly to console/disk.
+All API transactions and server states are logged using a centralized logging middleware:
+* Logs HTTP methods, route paths, status codes, and execution durations.
+* Handles global Express error middleware to catch and format logs.
+* Records BullMQ tasks and worker errors.
