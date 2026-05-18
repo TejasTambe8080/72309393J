@@ -1,249 +1,132 @@
-# 🔔 Notification System
+# 🔔 Campus Notification System
 
-A full stack notification system built using React.js, Node.js, Express.js, PostgreSQL, and Prisma ORM.
+A highly scalable and modular full-stack notification management system designed for campus portals. This application utilizes **React.js (JSX) + Material UI** on the frontend, and a decoupled **Node.js + Express.js** backend backed by **Prisma ORM** with **SQLite** for instant local setup (and production support for **PostgreSQL**).
 
-This project was developed as part of a full stack assessment. The main focus was to build a clean and scalable notification management system with features like filtering, pagination, queue-based processing, logging middleware integration, and optimized database queries.
-
----
-
-# 📌 Features
-
-- Notification dashboard
-- Read and unread notification tracking
-- Filter notifications by type
-- Pagination support
-- Mark notification as read
-- Unread notification count
-- Queue-based notification processing using BullMQ
-- Logging middleware integration
-- Responsive UI using Material UI
-- PostgreSQL database with Prisma ORM
-- Error handling and API validation
+This project demonstrates software engineering best practices including:
+* Robust Repository-Service-Controller architecture.
+* Real-world asynchronous task processing using **BullMQ + Redis**.
+* High-performance querying with compound database indexes and cursor-based pagination.
+* Custom-built reusable logging middleware capturing request lifecycles and queue tasks.
 
 ---
 
-# 🏗️ Project Architecture
+## 🏗️ Architecture & E2E Workflow
 
-The project follows a simple modular architecture.
+The system is engineered using a clean separation of concerns:
 
-Frontend:
-- React.js
-- Material UI
-- Axios
+```
+  USER BROWSER
+       │
+       ▼
+ ┌───────────┐      HTTP REST      ┌───────────────┐
+ │   React   │ ──────────────────> │    Express    │
+ │ Frontend  │ <────────────────── │    Backend    │
+ └───────────┘                     └───────────────┘
+                                           │
+                        ┌──────────────────┴──────────────────┐
+                        ▼                                     ▼
+                ┌───────────────┐                     ┌───────────────┐
+                │    Prisma     │                     │    BullMQ     │
+                │   (SQLite)    │                     │  (Redis/DLQ)  │
+                └───────────────┘                     └───────────────┘
+```
 
-Backend:
-- Node.js
-- Express.js
-- Prisma ORM
-
-Database:
-- PostgreSQL
-
-Queue Processing:
-- BullMQ + Redis
-
-Logging:
-- Reusable centralized logging middleware
+1. **User Portal**: When loaded, users are greeted by a custom Glassmorphism Profile Selector. Logging in as any of the seeded students calls `/api/auth/login`, generates a signed JWT token, and unlocks the notifications dashboard.
+2. **API Layer**: Requests are authenticated via JWT and logged globally by our logging middleware.
+3. **Data Fetching**: The database controller parses pagination (`page`, `limit`) and filters (`type`, `isRead`) which are passed through the Service layer down to the Repository layer.
+4. **Queue Worker**: BullMQ processes async background jobs, handling automated retries and a Dead Letter Queue (DLQ) for failed delivery tasks.
 
 ---
 
-# 🚀 Setup Instructions
+## 🚀 Instant Local Setup
 
-## 1. Clone Repository
+Setting up the project locally is zero-dependency out of the box because it uses a pre-seeded SQLite database.
 
-```bash
-git clone <your-repository-url>
-cd notification-system
+### 1. Prerequisite Checklist
+* **Node.js** v18+ installed on your system.
+* **Redis** (Optional: only required if you want to run the live background BullMQ queue worker).
 
+### 2. Backend Setup
+1. Open a terminal and navigate to the backend folder:
+   ```bash
+   cd notification_app_be
+   npm install
+   ```
+2. Create your `.env` file (SQLite is selected by default):
+   ```env
+   PORT=3000
+   JWT_SECRET=campus_secret_key_2026
+   LOG_LEVEL=debug
+   ```
+3. Generate the Prisma client:
+   ```bash
+   npx prisma generate
+   ```
+4. Run the database seed to inject students and custom notifications:
+   ```bash
+   node prisma/seed.js
+   ```
+5. Start the Express backend:
+   ```bash
+   npm run dev
+   ```
+   The API will listen at `http://localhost:3000`.
 
-cd notification_app_be
-npm install
+### 3. Frontend Setup
+1. Open a second terminal window and navigate to the frontend folder:
+   ```bash
+   cd notification_app_fe
+   npm install
+   ```
+2. Start the Vite dev server:
+   ```bash
+   npm run dev
+   ```
+   Open your browser and navigate to **`http://localhost:5173/`**.
 
+---
 
-DATABASE_URL=your_postgresql_database_url
-JWT_SECRET=your_secret_key
-REDIS_URL=your_redis_url
-PORT=3000
+## 🗄️ Database Schema & Optimizations
 
-Run Prisma migration:
+We use **Prisma ORM** for query building. The SQLite/PostgreSQL schema consists of two primary models:
 
-npx prisma migrate dev
+### 1. `Student`
+Represents the target user of the notifications.
+* `id` (Int, Primary Key)
+* `rollNo` (String, Unique)
+* `email` (String, Unique)
+* `name` (String)
 
-Start backend server:
+### 2. `Notification`
+Represents sent notifications.
+* `id` (Int, Primary Key)
+* `studentId` (Int, Foreign Key to Student)
+* `type` (String: `EVENT`, `RESULT`, `PLACEMENT`)
+* `title` (String)
+* `message` (String)
+* `isRead` (Boolean)
+* `priority` (Int: `0`=Low, `1`=Medium, `2`=High)
+* `createdAt` (DateTime)
 
-npm run dev
+### ⚡ Query Optimizations
+To support instantaneous sorting and filtering on millions of records, we designed highly optimized indexes inside `schema.prisma`:
+* `@@index([studentId, isRead, createdAt])` — Optimizes dashboard views looking for a student's unread notifications sorted newest first.
+* `@@index([studentId, type, createdAt])` — Accelerates filtering by event/placement type.
 
-Backend runs on:
+---
 
-http://localhost:3000
-Frontend Setup
-cd notification_app_fe
-npm install
-npm run dev
+## 🔄 Queue Worker (BullMQ + Redis)
 
-Frontend runs on:
+Background notifications are managed asynchronously using **BullMQ**.
+* **Worker Execution**: `npm run queue:worker`
+* **Handling Retries**: Configured with exponential backoff.
+* **Dead Letter Queue (DLQ)**: Jobs failing more than 3 times are directed to the DLQ, emitting active logs for system operators to review.
 
-http://localhost:5173
-🔌 API Endpoints
+---
 
-Base URL:
+## 📊 Centralized Logging Middleware
 
-http://localhost:3000/api/notifications
-Method	Endpoint	Description
-GET	/	Get notifications
-GET	/unread-count	Get unread count
-GET	/:id	Get single notification
-PATCH	/:id/read	Mark notification as read
-PATCH	/read-all	Mark all notifications as read
-🗄️ Database Design
-
-The project uses PostgreSQL with Prisma ORM.
-
-Main Models:
-
-Student
-Notification
-
-Notification fields:
-
-title
-message
-type
-isRead
-createdAt
-studentId
-
-Notification types:
-
-Event
-Result
-Placement
-
-Composite indexes are used for:
-
-unread notification queries
-filtering
-pagination
-sorting by createdAt
-🔄 Queue Processing
-
-BullMQ and Redis are used for asynchronous notification processing.
-
-Features:
-
-retry failed jobs
-queue logging
-background processing
-scalable worker architecture
-
-This helps improve performance when handling large numbers of notifications.
-
-📊 Logging Middleware
-
-A reusable centralized logging middleware is implemented for:
-
-API request logging
-error logging
-queue worker logging
-frontend API error logging
-
-Features:
-
-token-based authentication
-retry failed logs
-centralized logger utility
-async-safe logging
-📱 Frontend Features
-Responsive Material UI dashboard
-Notification cards
-Unread badge
-Filter dropdown
-Pagination
-Loading states
-Empty states
-API error handling
-⚡ Database Optimization
-
-The database schema uses composite indexes to improve:
-
-pagination performance
-unread notification queries
-filtering by notification type
-sorting operations
-
-Prisma ORM is used to keep queries clean and maintainable.
-
-📁 Project Structure
-notification_system/
-
-├── logging_middleware/
-├── notification_app_be/
-├── notification_app_fe/
-├── notification_system_design.md
-└── README.md
-🧪 Testing
-
-Backend:
-
-npm run dev
-
-Frontend:
-
-npm run dev
-
-Queue Worker:
-
-npm run queue:worker
-
-Prisma Studio:
-
-npx prisma studio
-📚 Technologies Used
-
-Frontend:
-
-React.js
-Material UI
-Axios
-Vite
-
-Backend:
-
-Node.js
-Express.js
-Prisma ORM
-
-Database:
-
-PostgreSQL
-
-Queue:
-
-BullMQ
-Redis
-
-Authentication:
-
-JWT
-
-Logging:
-
-Pino Logger
-✅ Project Status
-Frontend completed
-Backend completed
-PostgreSQL integrated
-Prisma integrated
-Queue worker implemented
-Logging middleware integrated
-Pagination and filtering implemented
-Responsive UI completed
-📌 Future Improvements
-Real-time notifications using WebSockets
-Email notification support
-Admin dashboard
-Notification scheduling
-Advanced analytics
-👨‍💻 Author
-
-Tejas Tambe
+All API transactions and server states are funneled through a high-performance logger.
+* Logs HTTP method, URL path, response status, and duration in milliseconds.
+* Hooks into the global Express exception filter to intercept, format, and log server errors before responding to the client.
+* Intercepts BullMQ processing and records connection issues or job execution failures directly to console/disk.

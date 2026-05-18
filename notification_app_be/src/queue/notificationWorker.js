@@ -73,3 +73,10 @@ module.exports = {
   createNotificationWorker,
   QUEUE_NAME,
 };
+
+// Run if executed directly
+if (require.main === module) {
+  logger.info('Starting Notification Queue Worker...');
+  createNotificationWorker();
+}
+
