@@ -1,0 +1,79 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Student model - represents system users
+model Student {
+  id        Int       @id @default(autoincrement())
+  rollNo    String    @unique
+  email     String    @unique
+  name      String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  
+  // Relations
+  notifications Notification[]
+  
+  @@map("students")
+  @@index([email])
+}
+
+// Notification types enumeration
+enum NotificationType {
+  EVENT
+  RESULT
+  PLACEMENT
+}
+
+// Notification model - core entity
+model Notification {
+  id        Int       @id @default(autoincrement())
+  studentId Int
+  type      NotificationType
+  title     String
+  message   String    @db.Text
+  isRead    Boolean   @default(false)
+  priority  Int       @default(0) // 0=low, 1=medium, 2=high
+  metadata  Json?     // Store additional data
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  
+  // Relations
+  student   Student   @relation(fields: [studentId], onDelete: Cascade)
+  
+  // Indexes for optimal query performance
+  @@unique([studentId, id], name: "student_notification_unique")
+  @@index([studentId, isRead], name: "student_unread_idx")
+  @@index([studentId, type], name: "student_type_idx")
+  @@index([studentId, createdAt], name: "student_recent_idx")
+  @@index([type, isRead], name: "type_unread_idx")
+  @@index([isRead], name: "unread_idx")
+  @@index([createdAt], name: "created_at_idx")
+  
+  @@map("notifications")
+}
+
+// Queue job tracking (optional - for monitoring)
+model QueueJob {
+  id        Int       @id @default(autoincrement())
+  jobId     String    @unique
+  type      String    // email, push, sms
+  status    String    // pending, processing, completed, failed
+  payload   Json
+  error     String?
+  attempts  Int       @default(0)
+  maxRetries Int      @default(3)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  
+  @@index([status, createdAt])
+  @@map("queue_jobs")
+}
